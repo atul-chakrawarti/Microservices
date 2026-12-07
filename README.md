@@ -1,34 +1,89 @@
-# Microservices on Kubernetes (Minikube)
+# Microservices Deployment on Kubernetes (Minikube)
 
-Four Node.js microservices deployed on Kubernetes using Minikube, Docker images, Deployments, ClusterIP Services, and NGINX Ingress.
+## 1. Project Overview
 
-## 1. Microservices Overview
+This project demonstrates the containerization and deployment of a Node.js-based microservices application on Kubernetes using Minikube.
 
-| Service | Port | Endpoints | Service Type |
-|---|---:|---|---|
-| user-service | 3000 | `/users`, `/health` | ClusterIP |
-| product-service | 3001 | `/products`, `/health` | ClusterIP |
-| order-service | 3002 | `/orders`, `/health` | ClusterIP |
-| gateway-service | 3003 | `/api/users`, `/api/products`, `/api/orders`, `/health` | ClusterIP |
+The application consists of four independent microservices:
 
-The Gateway Service communicates with other microservices using Kubernetes internal DNS:
+- User Service
+- Product Service
+- Order Service
+- Gateway Service
 
-- `http://user-service:3000`
-- `http://product-service:3001`
-- `http://order-service:3002`
+The Gateway Service acts as the entry point and communicates with backend microservices using Kubernetes internal DNS.
 
-All application services use ClusterIP for internal cluster communication.
+## 2. Original Source Project
 
-## 2. Repository Structure
+This Kubernetes deployment project is based on the original Microservices application developed by Mohan DevOps.
+
+**Original Source Repository:**
+
+https://github.com/mohanDevOps-arch/Microservices-Task
+
+**Kubernetes Implementation Repository:**
+
+https://github.com/atul-chakrawarti/Microservices
+
+### My Implementation Work
+
+The original application has been used as the source project. The following deployment and infrastructure configurations have been implemented in this repository:
+
+- Docker containerization
+- Kubernetes Deployments
+- Kubernetes ClusterIP Services
+- Resource requests and limits
+- Liveness and Readiness probes
+- Kubernetes internal DNS-based communication
+- Minikube deployment and validation
+- NGINX Ingress configuration
+- Application testing and screenshots
+- Deployment documentation
+
+**Attribution:** The original application source belongs to its respective author. This repository documents the Kubernetes deployment and configuration implementation.
+
+## 3. Application Architecture
+
+| Service | Port | Kubernetes Service Type |
+|---|---:|---|
+| User Service | 3000 | ClusterIP |
+| Product Service | 3001 | ClusterIP |
+| Order Service | 3002 | ClusterIP |
+| Gateway Service | 3003 | ClusterIP |
+
+### Service Communication
+
+The Gateway Service communicates with backend services through Kubernetes internal DNS:
+
+```text
+http://user-service:3000
+http://product-service:3001
+http://order-service:3002
+```
+
+### Architecture Flow
+
+```text
+                 Client
+                   |
+                   v
+             NGINX Ingress
+                   |
+                   v
+             Gateway Service
+               Port 3003
+                   |
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+  User Service Product Service Order Service
+    :3000         :3001         :3002
+```
+
+## 4. Repository Structure
 
 ```text
 Microservices/
-│
-├── deployments/
-│   ├── user-service.yaml
-│   ├── product-service.yaml
-│   ├── order-service.yaml
-│   └── gateway-service.yaml
 │
 ├── services/
 │   ├── user-service.yaml
@@ -39,12 +94,6 @@ Microservices/
 ├── ingress/
 │   └── ingress.yaml
 │
-├── src/
-│   ├── user-service/
-│   ├── product-service/
-│   ├── order-service/
-│   └── gateway-service/
-│
 ├── screenshots/
 │   ├── pods.png
 │   ├── logs.png
@@ -53,18 +102,24 @@ Microservices/
 └── README.md
 ```
 
-## 3. Kubernetes Deployment Features
+Application source code and Dockerfiles are maintained in the original source project or the corresponding application directories used during image builds.
 
-Each Deployment includes:
+## 5. Kubernetes Deployment Configuration
 
-- Container image and image pull policy
-- CPU and memory requests and limits
+The Kubernetes manifests include:
+
+- Deployment resources
+- Replica configuration
+- Container image references
+- CPU and memory requests
+- CPU and memory limits
 - Environment variables
 - Liveness probes
 - Readiness probes
-- Application labels and matching selectors
+- Labels and selectors
+- ClusterIP Services
 
-Replica configuration:
+### Replica Configuration
 
 | Service | Replicas |
 |---|---:|
@@ -73,15 +128,17 @@ Replica configuration:
 | Order Service | 1 |
 | Gateway Service | 2 |
 
-Order Service uses one replica because its sample order data is stored in memory.
+**Note:** Order Service currently uses one replica because its application data is stored in memory. Multiple replicas would not automatically share the same order data.
 
-## 4. Prerequisites
+## 6. Prerequisites
 
-Install the following tools:
+The following tools are required:
 
 - Docker
-- Kubernetes kubectl
+- kubectl
 - Minikube
+- Git
+- WSL Ubuntu (for the development environment used in this implementation)
 
 Verify installations:
 
@@ -89,60 +146,80 @@ Verify installations:
 docker --version
 kubectl version --client
 minikube version
+git --version
 ```
 
-## 5. Start Minikube
+## 7. Clone the Repository
+
+Clone the Kubernetes implementation repository:
 
 ```bash
-minikube start --driver=docker --cpus=2 --memory=4096
+git clone https://github.com/atul-chakrawarti/Microservices.git
+
+cd Microservices
+```
+
+Original source project:
+
+https://github.com/mohanDevOps-arch/Microservices-Task
+
+## 8. Start Minikube
+
+Start the Kubernetes cluster:
+
+```bash
+minikube start
+```
+
+Verify cluster status:
+
+```bash
+minikube status
 kubectl get nodes
 ```
 
-Verify that the Kubernetes node is Ready.
-
-## 6. Build Docker Images
-
-Build the four microservice images inside Minikube:
+Configure Docker to use Minikube's Docker environment:
 
 ```bash
-minikube image build -t user-service:1.0 ./src/user-service
-
-minikube image build -t product-service:1.0 ./src/product-service
-
-minikube image build -t order-service:1.0 ./src/order-service
-
-minikube image build -t gateway-service:1.0 ./src/gateway-service
+eval $(minikube docker-env)
 ```
 
-Verify images:
+## 9. Build Docker Images
+
+Build the four microservice images from their respective Dockerfiles.
+
+The following commands assume that application directories are available at the repository root:
 
 ```bash
-minikube image ls | grep -E "user|product|order|gateway"
+docker build -t user-service:1.0 ./user-service
+
+docker build -t product-service:1.0 ./product-service
+
+docker build -t order-service:1.0 ./order-service
+
+docker build -t gateway-service:1.0 ./gateway-service
 ```
 
-The Kubernetes manifests use `imagePullPolicy: IfNotPresent`.
-
-## 7. Deploy Applications
-
-Apply all Deployment manifests:
+Verify Docker images:
 
 ```bash
-kubectl apply -f deployments/
+docker images
 ```
 
-Apply all Service manifests:
+**Note:** If application source folders are maintained separately in the original source repository, clone that repository and run the build commands from the correct application directory. Adjust build paths according to the actual Dockerfile locations.
+
+## 10. Deploy Application to Kubernetes
+
+Apply Kubernetes manifests:
 
 ```bash
 kubectl apply -f services/
 ```
 
-Verify Deployment rollout:
+Check Deployments:
 
 ```bash
-kubectl rollout status deployment/user-service
-kubectl rollout status deployment/product-service
-kubectl rollout status deployment/order-service
-kubectl rollout status deployment/gateway-service
+kubectl get deployments
 ```
 
 Check Pods:
@@ -157,110 +234,118 @@ Check Services:
 kubectl get services
 ```
 
-All four application Services should have type ClusterIP.
-
-## 8. Test Microservices
-
-### Option A: Port Forwarding
-
-Open port forwarding:
+Verify Deployment rollout:
 
 ```bash
-kubectl port-forward svc/user-service 3000:3000
-kubectl port-forward svc/product-service 3001:3001
-kubectl port-forward svc/order-service 3002:3002
-kubectl port-forward svc/gateway-service 3003:3003
+kubectl rollout status deployment/user-service
+
+kubectl rollout status deployment/product-service
+
+kubectl rollout status deployment/order-service
+
+kubectl rollout status deployment/gateway-service
 ```
 
-Run each port-forward command in a separate terminal.
+## 11. Verify Microservices
 
-Test endpoints:
+Check service endpoints:
 
 ```bash
-curl http://localhost:3000/users
-curl http://localhost:3001/products
-curl http://localhost:3002/orders
-curl http://localhost:3003/health
+kubectl get endpoints
 ```
 
-### Option B: Test Through API Gateway
+Check all application Pods:
 
 ```bash
-curl http://localhost:3003/api/users
-
-curl http://localhost:3003/api/products
-
-curl -X POST http://localhost:3003/api/orders \
-  -H "Content-Type: application/json" \
-  -d '{"userId":1,"productId":2}'
-
-curl http://localhost:3003/api/orders
+kubectl get pods
 ```
 
-These requests validate communication between the Gateway and backend microservices.
-
-### Option C: Test Internal Kubernetes DNS
+Check application logs:
 
 ```bash
-kubectl run curl-test --rm -it --restart=Never \
-  --image=curlimages/curl -- \
-  curl -s http://gateway-service:3003/api/users
-```
-
-## 9. Check Application Logs
-
-```bash
-kubectl logs deployment/gateway-service
-
 kubectl logs deployment/user-service
 
 kubectl logs deployment/product-service
 
 kubectl logs deployment/order-service
+
+kubectl logs deployment/gateway-service
 ```
 
-## 10. Kubernetes Ingress Configuration
+## 12. Test Gateway APIs
 
-Enable NGINX Ingress:
+Expose the Gateway Service locally using port forwarding:
+
+```bash
+kubectl port-forward service/gateway-service 3003:3003
+```
+
+Keep this terminal running and open another terminal.
+
+### Gateway Health Check
+
+```bash
+curl -i http://localhost:3003/health
+```
+
+### User API
+
+```bash
+curl -i http://localhost:3003/api/users
+```
+
+### Product API
+
+```bash
+curl -i http://localhost:3003/api/products
+```
+
+### Order API
+
+```bash
+curl -i http://localhost:3003/api/orders
+```
+
+## 13. NGINX Ingress Configuration
+
+Enable the Minikube Ingress addon:
 
 ```bash
 minikube addons enable ingress
 ```
 
-Verify the Ingress controller:
-
-```bash
-kubectl get pods -n ingress-nginx
-```
-
-Wait until the controller Pod is Running and Ready.
-
-Apply Ingress resources:
+Apply Ingress configuration:
 
 ```bash
 kubectl apply -f ingress/ingress.yaml
 ```
 
-Verify:
+Verify Ingress resources:
 
 ```bash
 kubectl get ingress
-kubectl describe ingress microservices-api
-kubectl describe ingress microservices-gateway
+```
+
+Check Ingress controller:
+
+```bash
+kubectl get pods -n ingress-nginx
 ```
 
 ### Ingress Routing
 
 | URL Path | Backend Service |
 |---|---|
-| `/api/users` | user-service:3000 |
-| `/api/products` | product-service:3001 |
-| `/api/orders` | order-service:3002 |
-| `/` | gateway-service:3003 |
+| `/api/users` | User Service |
+| `/api/products` | Product Service |
+| `/api/orders` | Order Service |
+| `/` | Gateway Service |
 
-The NGINX Ingress configuration rewrites API paths for the individual backend services.
+Configured hostname:
 
-### Test Ingress
+```text
+microservices.local
+```
 
 Get Minikube IP:
 
@@ -268,85 +353,84 @@ Get Minikube IP:
 minikube ip
 ```
 
-For Linux environments, map the hostname:
+For hostname-based access, configure `microservices.local` in your machine's hosts file to point to the reachable Minikube IP.
+
+### Test Ingress Routes
 
 ```bash
-echo "$(minikube ip) microservices.local" | sudo tee -a /etc/hosts
+curl -i -H "Host: microservices.local" http://$(minikube ip)/health
+
+curl -i -H "Host: microservices.local" http://$(minikube ip)/api/users
+
+curl -i -H "Host: microservices.local" http://$(minikube ip)/api/products
+
+curl -i -H "Host: microservices.local" http://$(minikube ip)/api/orders
 ```
 
-For Windows, add the Minikube IP and hostname to:
+## 14. Screenshots
 
-```text
-C:\Windows\System32\drivers\etc\hosts
-```
-
-Example:
-
-```text
-192.168.49.2 microservices.local
-```
-
-Replace the example IP with your actual Minikube IP.
-
-Test using the hostname:
-
-```bash
-curl http://microservices.local/api/users
-
-curl http://microservices.local/api/products
-
-curl http://microservices.local/api/orders
-
-curl http://microservices.local/health
-```
-
-If hostname access is unavailable, test with the Minikube IP and Host header:
-
-```bash
-curl -H "Host: microservices.local" http://$(minikube ip)/api/users
-```
-
-## 11. Screenshots
-
-The `screenshots/` directory contains:
+The `screenshots/` directory contains deployment and validation evidence.
 
 | Screenshot | Description |
 |---|---|
-| pods.png | Kubernetes Pods status |
-| logs.png | Application logs |
-| service-test.png | Microservices API testing |
+| `pods.png` | Kubernetes Pods status |
+| `logs.png` | Application logs |
+| `service-test.png` | Microservices API testing |
 
-## 12. Troubleshooting
+## 15. Troubleshooting
 
-| Issue | Recommended Check |
-|---|---|
-| ImagePullBackOff | Verify images using `minikube image ls` |
-| CrashLoopBackOff | Check Pod logs and describe Pod |
-| Pod Not Ready | Verify readiness probe and `/health` endpoint |
-| Gateway API Error | Check Service names, endpoints and environment variables |
-| Ingress 404 | Verify Ingress rules and controller status |
-| Port Already in Use | Use another local port or stop existing port-forward |
-| OOMKilled | Review Deployment memory limits |
-
-Useful commands:
+### Check Pod Status
 
 ```bash
 kubectl get pods
-kubectl get deployments
-kubectl get services
-kubectl get endpoints
-kubectl get ingress
-kubectl get events --sort-by=.metadata.creationTimestamp
+kubectl describe pod <pod-name>
 ```
 
-## 13. Cleanup
-
-Delete deployed resources:
+### Check Deployment Status
 
 ```bash
-kubectl delete -f ingress/
+kubectl get deployments
+kubectl describe deployment <deployment-name>
+```
+
+### Check Application Logs
+
+```bash
+kubectl logs <pod-name>
+```
+
+### Check Services and Endpoints
+
+```bash
+kubectl get services
+kubectl get endpoints
+```
+
+### Restart Deployment
+
+```bash
+kubectl rollout restart deployment/<deployment-name>
+```
+
+### Check Ingress
+
+```bash
+kubectl describe ingress microservices-api
+kubectl describe ingress microservices-gateway
+```
+
+## 16. Cleanup
+
+Delete Ingress resources:
+
+```bash
+kubectl delete -f ingress/ingress.yaml
+```
+
+Delete application resources:
+
+```bash
 kubectl delete -f services/
-kubectl delete -f deployments/
 ```
 
 Stop Minikube:
@@ -355,10 +439,22 @@ Stop Minikube:
 minikube stop
 ```
 
+## 17. Project Repositories
+
+**Original Application Source:**
+
+https://github.com/mohanDevOps-arch/Microservices-Task
+
+**Kubernetes Deployment Implementation:**
+
+https://github.com/atul-chakrawarti/Microservices
+
+## 18. Author
+
+**Atul Chakrawarti**
+
+GitHub: https://github.com/atul-chakrawarti
+
 ---
 
-**Project:** Microservices on Kubernetes (Minikube)
-
-**Platform:** Kubernetes | Docker | Minikube | NGINX Ingress
-
-**Repository:** https://github.com/atul-chakrawarti/Microservices
+**Project:** Microservices Deployment using Docker, Kubernetes, Minikube and NGINX Ingress.
