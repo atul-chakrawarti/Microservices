@@ -6,7 +6,7 @@ metadata:
     app: gateway-service
     tier: edge
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app: gateway-service
   ports:
@@ -14,4 +14,3 @@ spec:
       protocol: TCP
       port: 3003
       targetPort: http
-      nodePort: 30003
